@@ -11,6 +11,11 @@ _*Socket.IO*_ is a library that enables low-latency, bidirectional and event-bas
 
 It is built on top of the WebSocket protocol and provides additional guarantees like fallback to HTTP long-polling or automatic reconnection.
 
+### Meeting features
+
+- Participants enter a display name before joining; the name appears in chat and on their video tile.
+- Video tiles show whether each participant's camera and microphone are on or off.
+- The first participant is the host and can lock the room to prevent new participants from joining. Existing participants stay connected, and host privileges transfer when the host leaves.
 
 
 ### Steps in creating this app
@@ -31,11 +36,10 @@ It is built on top of the WebSocket protocol and provides additional guarantees 
     - First clone this repo
     - Install node modules using command
         npm i 
-    - comment line 12 in Script.js and uncomment line 13
-    - Run the script devStart or start
+    - Run the app with either command:
         npm run devStart
             or
-        num run start
+        npm start
     - Your app is running on port 8000
 
     yups its that simple 
