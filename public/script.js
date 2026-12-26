@@ -126,11 +126,6 @@ const updateVideoTile = (peerKey, participant) => {
             }
 
             setPinnedVideo(peerKey);
-            if (typeof mainVideos.requestFullscreen === 'function') {
-                mainVideos.requestFullscreen().catch(error => {
-                    console.warn('Fullscreen mode is unavailable; keeping the video enlarged.', error);
-                });
-            }
         });
         const details = document.createElement('div');
         details.className = 'video_tile__details';
@@ -178,15 +173,16 @@ const updateVideoTile = (peerKey, participant) => {
         'Camera on',
         'Camera off'
     );
-    if (pinnedPeerId !== null) setPinnedVideo(pinnedPeerId, false);
+    if (pinnedPeerId !== null) setPinnedVideo(pinnedPeerId);
     return tile;
 };
 
-const setPinnedVideo = (peerKey, exitFullscreen = true) => {
+const setPinnedVideo = peerKey => {
     if (peerKey !== null && !videoTiles.has(peerKey)) return;
 
     pinnedPeerId = peerKey;
     videoGrid.classList.toggle('video_grid--pinned', pinnedPeerId !== null);
+    mainVideos.classList.toggle('video_stage--fullscreen', pinnedPeerId !== null);
     videoTiles.forEach((tile, tilePeerId) => {
         const isPinned = tilePeerId === pinnedPeerId;
         tile.container.hidden = pinnedPeerId !== null && !isPinned;
@@ -200,11 +196,6 @@ const setPinnedVideo = (peerKey, exitFullscreen = true) => {
         tile.pinButton.title = isPinned ? 'Unpin video' : `Pin ${tile.name.textContent}`;
     });
 
-    if (pinnedPeerId === null && exitFullscreen && document.fullscreenElement === mainVideos) {
-        document.exitFullscreen().catch(error => {
-            console.warn('Could not exit fullscreen mode:', error);
-        });
-    }
 };
 
 const setVideoStream = (peerKey, stream, participant) => {
@@ -460,10 +451,4 @@ document.getElementById('leaveMeetingButton').addEventListener('click', () => {
     peer.destroy();
     myVideoStream?.getTracks().forEach(track => track.stop());
     window.location.assign('/');
-});
-
-document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && pinnedPeerId !== null) {
-        setPinnedVideo(null, false);
-    }
 });

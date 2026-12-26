@@ -175,7 +175,10 @@
     margin: 0;
 }
 
-.main_videos:fullscreen {
+.main_videos.video_stage--fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
     width: 100vw;
     height: 100vh;
     background: #111;
