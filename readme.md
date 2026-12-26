@@ -15,6 +15,7 @@ It is built on top of the WebSocket protocol and provides additional guarantees 
 
 - Participants enter a display name before joining; the name appears in chat and on their video tile.
 - Video tiles show whether each participant's camera and microphone are on or off.
+- Pin any participant's video to focus on it in fullscreen, then unpin to return to the gallery.
 - The first participant is the host and can lock the room to prevent new participants from joining. Existing participants stay connected, and host privileges transfer when the host leaves.
 
 

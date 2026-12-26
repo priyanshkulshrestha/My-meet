@@ -17,6 +17,7 @@ const chatInput = document.getElementById('chat_message');
 const chatError = document.getElementById('chatError');
 const messages = document.querySelector('.messages');
 const videoGrid = document.getElementById('videoGrid');
+const mainVideos = document.querySelector('.main_videos');
 const myVideo = document.createElement('video');
 myVideo.muted = true;
 
@@ -32,6 +33,7 @@ const videoTiles = new Map();
 let displayName = '';
 let myVideoStream;
 let peerId;
+let pinnedPeerId = null;
 let isHost = false;
 let roomLocked = false;
 let roomJoined = false;
@@ -110,6 +112,26 @@ const updateVideoTile = (peerKey, participant) => {
         const container = document.createElement('div');
         container.className = 'video_tile';
         const video = peerKey === 'local' ? myVideo : document.createElement('video');
+        const pinButton = document.createElement('button');
+        pinButton.type = 'button';
+        pinButton.className = 'video_tile__pin';
+        const pinIcon = document.createElement('i');
+        pinIcon.className = 'fas fa-thumbtack';
+        const pinLabel = document.createElement('span');
+        pinButton.append(pinIcon, pinLabel);
+        pinButton.addEventListener('click', () => {
+            if (pinnedPeerId === peerKey) {
+                setPinnedVideo(null);
+                return;
+            }
+
+            setPinnedVideo(peerKey);
+            if (typeof mainVideos.requestFullscreen === 'function') {
+                mainVideos.requestFullscreen().catch(error => {
+                    console.warn('Fullscreen mode is unavailable; keeping the video enlarged.', error);
+                });
+            }
+        });
         const details = document.createElement('div');
         details.className = 'video_tile__details';
         const name = document.createElement('strong');
@@ -122,14 +144,24 @@ const updateVideoTile = (peerKey, participant) => {
         if (peerKey === 'local') video.muted = true;
         details.append(name, status);
         status.append(audioIcon, videoIcon);
-        container.append(video, details);
+        container.append(video, pinButton, details);
         videoGrid.append(container);
 
-        tile = { container, video, name, audioIcon, videoIcon };
+        tile = { container, video, pinButton, pinIcon, pinLabel, name, audioIcon, videoIcon };
         videoTiles.set(peerKey, tile);
     }
 
     tile.name.textContent = `${participant.name}${participant.isHost ? ' (Host)' : ''}`;
+    const isPinned = pinnedPeerId === peerKey;
+    tile.container.hidden = pinnedPeerId !== null && !isPinned;
+    tile.container.classList.toggle('video_tile--pinned', isPinned);
+    tile.pinIcon.className = `fas ${isPinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'}`;
+    tile.pinLabel.textContent = isPinned ? 'Unpin' : 'Pin';
+    tile.pinButton.setAttribute(
+        'aria-label',
+        isPinned ? 'Unpin video and return to all participants' : `Pin video: ${tile.name.textContent}`
+    );
+    tile.pinButton.title = isPinned ? 'Unpin video' : `Pin video: ${tile.name.textContent}`;
     updateStatusIcon(
         tile.audioIcon,
         participant.audioEnabled,
@@ -146,7 +178,33 @@ const updateVideoTile = (peerKey, participant) => {
         'Camera on',
         'Camera off'
     );
+    if (pinnedPeerId !== null) setPinnedVideo(pinnedPeerId, false);
     return tile;
+};
+
+const setPinnedVideo = (peerKey, exitFullscreen = true) => {
+    if (peerKey !== null && !videoTiles.has(peerKey)) return;
+
+    pinnedPeerId = peerKey;
+    videoGrid.classList.toggle('video_grid--pinned', pinnedPeerId !== null);
+    videoTiles.forEach((tile, tilePeerId) => {
+        const isPinned = tilePeerId === pinnedPeerId;
+        tile.container.hidden = pinnedPeerId !== null && !isPinned;
+        tile.container.classList.toggle('video_tile--pinned', isPinned);
+        tile.pinIcon.className = `fas ${isPinned ? 'fa-thumbtack fa-rotate-90' : 'fa-thumbtack'}`;
+        tile.pinLabel.textContent = isPinned ? 'Unpin' : 'Pin';
+        tile.pinButton.setAttribute(
+            'aria-label',
+            isPinned ? 'Unpin video and return to all participants' : `Pin video: ${tile.name.textContent}`
+        );
+        tile.pinButton.title = isPinned ? 'Unpin video' : `Pin ${tile.name.textContent}`;
+    });
+
+    if (pinnedPeerId === null && exitFullscreen && document.fullscreenElement === mainVideos) {
+        document.exitFullscreen().catch(error => {
+            console.warn('Could not exit fullscreen mode:', error);
+        });
+    }
 };
 
 const setVideoStream = (peerKey, stream, participant) => {
@@ -216,6 +274,7 @@ const connectToNewUser = participant => {
 
 const removeParticipant = participantPeerId => {
     participants.delete(participantPeerId);
+    if (pinnedPeerId === participantPeerId) setPinnedVideo(null);
     const tile = videoTiles.get(participantPeerId);
     if (tile) {
         tile.video.srcObject = null;
@@ -401,4 +460,10 @@ document.getElementById('leaveMeetingButton').addEventListener('click', () => {
     peer.destroy();
     myVideoStream?.getTracks().forEach(track => track.stop());
     window.location.assign('/');
+});
+
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && pinnedPeerId !== null) {
+        setPinnedVideo(null, false);
+    }
 });
